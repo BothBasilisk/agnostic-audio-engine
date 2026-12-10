@@ -24,9 +24,19 @@ public class MockDspWorkerResource implements QuarkusTestResourceLifecycleManage
 		String fakeJsonResponse = "{ \"status\": \"success\", \"embedding\": " + fakeEmbedding + " }";
 		
 		wireMockServer.stubFor(post(urlEqualTo("/encode"))
+				.atPriority(10)
 				.willReturn(aResponse()
 						.withHeader("Content-Type", "application/json")
 						.withBody(fakeJsonResponse)));
+		
+		// Songs whose path contains "opposite" get the inverted vector (max cosine distance)
+		String oppositeEmbedding = "[" + String.join(",", Collections.nCopies(512, "-0.1")) + "]";
+		wireMockServer.stubFor(post(urlEqualTo("/encode"))
+				.atPriority(1)
+				.withRequestBody(containing("opposite"))
+				.willReturn(aResponse()
+						.withHeader("Content-Type", "application/json")
+						.withBody("{ \"status\": \"success\", \"embedding\": " + oppositeEmbedding + " }")));
 		
 		// --- 3. Returning a fake response ---
 		return Map.of("quarkus.rest-client.dsp-worker.url", wireMockServer.baseUrl());
