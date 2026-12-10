@@ -22,6 +22,8 @@ import io.quarkus.panache.common.Page;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DefaultValue;
 import jakarta.ws.rs.GET;
@@ -109,7 +111,9 @@ public class TrackResource {
 			+ "using the Cosine Distance in the Vector Database.")
 	public Response getSimilarTracks(
 			@PathParam("id") UUID id,
-			@QueryParam("limit") @DefaultValue("5")int limit) {
+			@QueryParam("limit") @DefaultValue("5")
+			@Min(value = 1, message = "Limit must be at least 1")
+			@Max(value = 100, message = "Limit can't be greater than 100") int limit) {
 		
 		Log.debugf("Similarity search for track ID: %s (Limit: %d)", id, limit);
 		
@@ -122,10 +126,10 @@ public class TrackResource {
 		}
 		
 		// --- 2. Searching X songs "closer" in vectorial space
-		List<TrackResponseDTO> similarTracks = trackRepository.findSimilarTracks(
+		List<Track> similarTracks = trackRepository.findSimilarTracks(
 				sourceTrack.getId(), 
 				sourceTrack.getAudioEmbedding(), 
-				3
+				limit
 		);
 		
 		// --- 3. Mapping to DTO ---
